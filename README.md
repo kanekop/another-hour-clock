@@ -61,7 +61,7 @@ will begin at **23:00 your local time** and end at midnight.
 
 ### Option 2 — Download and run offline
 
-Save `another-hour.html` to your computer and open it. It works without
+Save `index.html` to your computer and open it. It works without
 an internet connection (after the first load, fonts are cached).
 
 ### Option 3 — Run it on a dedicated device
@@ -70,7 +70,7 @@ This single HTML file is enough to turn any of these into an Another Hour
 clock:
 
 - An old tablet or phone (browser in fullscreen)
-- A Raspberry Pi with a display (`chromium --kiosk file:///path/to/another-hour.html`)
+- A Raspberry Pi with a display (`chromium --kiosk file:///path/to/index.html`)
 - Any always-on screen you own
 
 ---
@@ -79,7 +79,7 @@ clock:
 
 ```
 another-hour-clock/
-├── another-hour.html          The clock (single self-contained file)
+├── index.html          The clock (single self-contained file)
 ├── README.md                  This file
 ├── LICENSE                    MIT License (code is free to use)
 ├── TRADEMARK.md               How the names can be used
@@ -93,7 +93,7 @@ another-hour-clock/
 
 The code is **MIT licensed**. Use it, modify it, fork it, build on it.
 
-The implementation in `another-hour.html` is intentionally simple:
+The implementation in `index.html` is intentionally simple:
 
 - One file, no dependencies (Google Fonts is the only external resource)
 - About 370 lines total (HTML + CSS + JS)
