@@ -77,15 +77,20 @@ clock:
 
 ## What's in this repository
 
+**The entire clock is a single file: `index.html`.**
+
 ```
 another-hour-clock/
-├── index.html          The clock (single self-contained file)
+├── index.html                 ← The clock itself. Open this in any browser.
 ├── README.md                  This file
 ├── LICENSE                    MIT License (code is free to use)
 ├── TRADEMARK.md               How the names can be used
 └── spec/
     └── another-hour-clock-spec-v2.4.md   Full specification
 ```
+
+That's it. No build step, no dependencies, no package manager.
+About 370 lines of HTML, CSS, and JavaScript in one file.
 
 ---
 
