@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Another Hour</title>
+<meta name="description" content="The last hour of every day belongs to you. The rest flows a little faster.">
+
+<!--
+  ============================================================
+  Another Hour Clock
+  ============================================================
+  This is it. The entire clock — analog, digital, time logic,
+  styling, animations — lives in this single HTML file.
+
+  No build step. No dependencies (Google Fonts is the only
+  external resource). Open this file in any browser.
+
+  Project: https://github.com/kanekop/another-hour-clock
+  Spec:    /spec/another-hour-clock-spec-v2.4.md
+  License: MIT (see LICENSE in the repository)
+
+  © 2025-2026 Yoshimune Kaneko (kanekop). Tokyo, Japan.
+  ============================================================
+-->
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500&family=Geist+Mono:wght@200;300;400&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+
+<style>
+  /* ============================================================
+     Design Tokens
+     ------------------------------------------------------------
+     The clock has two phases — Compressed (00:00–23:00) and
+     Another Hour (23:00–24:00). The palette inverts between
+     them, but the red accent persists as a thread of continuity.
+     ============================================================ */
+  :root {
+    --bg:        #fafaf7;   /* paper white */
+    --ink:       #1a1a1a;   /* near black */
+    --ink-soft:  #525252;
+    --ink-faint: #a0a0a0;
+    --accent:    #c8322b;   /* vermilion red */
+    --transition: 1800ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  body.ah {
+    --bg:        #0f0f0e;   /* deep ink */
+    --ink:       #fafaf7;
+    --ink-soft:  #c4c4c0;
+    --ink-faint: #6b6b66;
+    --accent:    #e63946;   /* slightly brighter red against dark */
+  }
+
+  /* ============================================================
+     Reset & Layout
+     ============================================================ */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { min-height: 100vh; }
+
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Geist', system-ui, -apple-system, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 3rem 1.5rem;
+    transition: background var(--transition), color var(--transition);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* ============================================================
+     Wordmark
+     ============================================================ */
+  .wordmark {
+    font-family: 'Instrument Serif', 'Hiragino Mincho ProN', Georgia, serif;
+    font-style: italic;
+    font-size: 1.1rem;
+    color: var(--ink-soft);
+    letter-spacing: 0.01em;
+    margin-bottom: 2.5rem;
+    transition: color var(--transition);
+  }
+
+  /* ============================================================
+     Clock
+     ============================================================ */
+  .clock-wrap {
+    width: min(58vmin, 440px);
+    aspect-ratio: 1;
+    margin-bottom: 2.8rem;
+  }
+
+  .clock { width: 100%; height: 100%; display: block; }
+
+  /* Minute marks — 60 thin equal marks. No long hour tick marks. */
+  .tick {
+    stroke: var(--ink);
+    stroke-width: 0.5;
+    transition: stroke var(--transition);
+  }
+
+  /* Numerals — these ARE the hour markers (no separate hour ticks) */
+  .numeral {
+    fill: var(--ink);
+    font-family: 'Geist', system-ui, sans-serif;
+    font-size: 12px;
+    font-weight: 400;
+    text-anchor: middle;
+    dominant-baseline: central;
+    font-variant-numeric: lining-nums tabular-nums;
+    transition: fill var(--transition);
+  }
+
+  /* Hands */
+  .hand-hour {
+    stroke: var(--ink);
+    stroke-width: 3.5;
+    stroke-linecap: round;
+    transition: stroke var(--transition);
+  }
+  .hand-minute {
+    stroke: var(--ink);
+    stroke-width: 2;
+    stroke-linecap: round;
+    transition: stroke var(--transition);
+  }
+  .hand-second {
+    stroke: var(--accent);
+    stroke-width: 0.8;
+    stroke-linecap: round;
+    transition: stroke var(--transition);
+  }
+  .second-counter {
+    fill: var(--accent);
+    transition: fill var(--transition);
+  }
+  .center {
+    fill: var(--ink);
+    transition: fill var(--transition);
+  }
+
+  /* ============================================================
+     Digital Display
+     ============================================================ */
+  .info { text-align: center; }
+
+  .phase {
+    font-family: 'Geist', system-ui, sans-serif;
+    font-size: 0.7rem;
+    font-weight: 500;
+    letter-spacing: 0.4em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    margin-bottom: 1.1rem;
+    transition: color var(--transition);
+  }
+  .phase[hidden] { display: none; }
+  body.ah .phase { color: var(--accent); }
+
+  .scaled-time {
+    font-family: 'Geist Mono', 'SF Mono', Consolas, monospace;
+    font-variant-numeric: tabular-nums;
+    font-size: clamp(2.6rem, 7vw, 3.6rem);
+    font-weight: 200;
+    letter-spacing: -0.02em;
+    line-height: 1;
+    color: var(--ink);
+    transition: color var(--transition);
+  }
+
+  .subtext {
+    font-family: 'Geist Mono', 'SF Mono', Consolas, monospace;
+    font-variant-numeric: tabular-nums;
+    font-size: 0.82rem;
+    font-weight: 300;
+    color: var(--ink-faint);
+    letter-spacing: 0.05em;
+    margin-top: 0.8rem;
+    transition: color var(--transition);
+  }
+  body.ah .subtext {
+    color: var(--accent);
+    animation: pulse 4s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 0.65; }
+    50%      { opacity: 1; }
+  }
+
+  /* ============================================================
+     Accessibility
+     ============================================================ */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="wordmark">Another Hour Clock</div>
+
+<div class="clock-wrap">
+  <svg class="clock" viewBox="0 0 200 200" role="img" aria-label="Another Hour clock">
+    <!-- Minute marks (60) — outer thin lines -->
+    <g id="ticks"></g>
+
+    <!-- Numerals (12) — these are the hour indicators -->
+    <g id="numerals"></g>
+
+    <!-- Hands -->
+    <line id="hour-hand"   class="hand-hour"   x1="100" y1="100" x2="100" y2="55"/>
+    <line id="minute-hand" class="hand-minute" x1="100" y1="100" x2="100" y2="22"/>
+
+    <!-- Second hand grouped with its counterweight, so they rotate as one -->
+    <g id="second-group">
+      <line class="hand-second" x1="100" y1="115" x2="100" y2="18"/>
+      <circle class="second-counter" cx="100" cy="115" r="2.2"/>
+    </g>
+
+    <!-- Center cap -->
+    <circle cx="100" cy="100" r="3" class="center"/>
+  </svg>
+</div>
+
+<div class="info" aria-live="polite">
+  <div id="phase" class="phase" hidden></div>
+  <div id="scaled-time" class="scaled-time">00:00</div>
+  <div id="subtext" class="subtext">Real 00:00:00</div>
+</div>
+
+<script>
+  'use strict';
+
+  /* ============================================================
+     Constants (per Another Hour Clock Spec v2.3)
+     ============================================================ */
+  const AH_START_MINUTES = 1380;                          // 23:00
+  const AH_DURATION      = 60;                            // minutes
+  const DAY_MINUTES      = 1440;                          // 24h
+  const SCALE_FACTOR     = DAY_MINUTES / AH_START_MINUTES; // ≈ 1.04348
+
+  /* ============================================================
+     Build clock face decorations (run once)
+     ============================================================ */
+  (function buildFace() {
+    const SVG_NS = 'http://www.w3.org/2000/svg';
+    const ticks    = document.getElementById('ticks');
+    const numerals = document.getElementById('numerals');
+
+    // 60 equal minute marks — no major/minor differentiation
+    for (let i = 0; i < 60; i++) {
+      const line = document.createElementNS(SVG_NS, 'line');
+      line.setAttribute('class', 'tick');
+      line.setAttribute('x1', 100);
+      line.setAttribute('y1', 8);
+      line.setAttribute('x2', 100);
+      line.setAttribute('y2', 13);
+      line.setAttribute('transform', `rotate(${i * 6} 100 100)`);
+      ticks.appendChild(line);
+    }
+
+    // 12 hour numerals on circle r=78 (well inside minute ring)
+    for (let h = 1; h <= 12; h++) {
+      const angle = (h * 30 - 90) * Math.PI / 180;
+      const x = 100 + 78 * Math.cos(angle);
+      const y = 100 + 78 * Math.sin(angle);
+      const text = document.createElementNS(SVG_NS, 'text');
+      text.setAttribute('class', 'numeral');
+      text.setAttribute('x', x);
+      text.setAttribute('y', y);
+      text.textContent = h;
+      numerals.appendChild(text);
+    }
+  })();
+
+  /* ============================================================
+     Time calculation (pure functions, per spec v2.4)
+     ============================================================ */
+  const pad2 = n => String(Math.floor(n)).padStart(2, '0');
+
+  function getRealMinutes(date) {
+    return date.getHours() * 60
+         + date.getMinutes()
+         + date.getSeconds() / 60
+         + date.getMilliseconds() / 60000;
+  }
+
+  function calculateTime(now) {
+    const realMinutes = getRealMinutes(now);
+
+    if (realMinutes < AH_START_MINUTES) {
+      // Compressed Period — 24 conceptual hours fit into 23 real hours
+      return {
+        scaledMinutes: realMinutes * SCALE_FACTOR,
+        phase: 'compressed',
+        isAH: false,
+        ahRemainingMinutes: null
+      };
+    } else {
+      // Another Hour — real time, displayed as countdown
+      const elapsedInAH = realMinutes - AH_START_MINUTES;
+      return {
+        scaledMinutes: elapsedInAH,
+        phase: 'another-hour',
+        isAH: true,
+        ahRemainingMinutes: AH_DURATION - elapsedInAH
+      };
+    }
+  }
+
+  function calculateAngles(scaledMinutes, now) {
+    // 12-hour wrap for analog display
+    const m12 = ((scaledMinutes % 720) + 720) % 720;
+    const h12 = Math.floor(m12 / 60);
+    const m60 = m12 % 60;
+
+    return {
+      hourAngle:   (h12 + m60 / 60) * 30,
+      minuteAngle: m60 * 6,
+      // Second hand follows real time for smooth visual motion
+      secondAngle: (now.getSeconds() + now.getMilliseconds() / 1000) * 6
+    };
+  }
+
+  /* ============================================================
+     Cached DOM refs
+     ============================================================ */
+  const els = {
+    hour:    document.getElementById('hour-hand'),
+    minute:  document.getElementById('minute-hand'),
+    second:  document.getElementById('second-group'),
+    phase:   document.getElementById('phase'),
+    scaled:  document.getElementById('scaled-time'),
+    subtext: document.getElementById('subtext'),
+    body:    document.body
+  };
+
+  /* ============================================================
+     Main animation loop
+     ============================================================ */
+  function tick() {
+    const now    = new Date();
+    const calc   = calculateTime(now);
+    const angles = calculateAngles(calc.scaledMinutes, now);
+
+    // Hands
+    els.hour.setAttribute('transform',   `rotate(${angles.hourAngle} 100 100)`);
+    els.minute.setAttribute('transform', `rotate(${angles.minuteAngle} 100 100)`);
+    els.second.setAttribute('transform', `rotate(${angles.secondAngle} 100 100)`);
+
+    // Big digital time (HH:MM)
+    const dH = Math.floor(calc.scaledMinutes / 60) % 24;
+    const dM = Math.floor(calc.scaledMinutes % 60);
+    els.scaled.textContent = `${pad2(dH)}:${pad2(dM)}`;
+
+    // Phase label — only shown during Another Hour
+    if (calc.isAH) {
+      els.phase.textContent = 'Another Hour';
+      els.phase.hidden = false;
+    } else {
+      els.phase.textContent = '';
+      els.phase.hidden = true;
+    }
+
+    // Subtext: real time during normal, countdown during AH
+    if (calc.isAH && calc.ahRemainingMinutes !== null) {
+      const remM = Math.floor(calc.ahRemainingMinutes);
+      const remS = Math.floor((calc.ahRemainingMinutes - remM) * 60);
+      els.subtext.textContent = `Ends in ${pad2(remM)}:${pad2(remS)}`;
+    } else {
+      els.subtext.textContent =
+        `Real ${pad2(now.getHours())}:${pad2(now.getMinutes())}:${pad2(now.getSeconds())}`;
+    }
+
+    // Phase background swap (CSS transitions handle the cross-fade)
+    els.body.classList.toggle('ah', calc.isAH);
+
+    requestAnimationFrame(tick);
+  }
+
+  tick();
+</script>
+</body>
+</html>

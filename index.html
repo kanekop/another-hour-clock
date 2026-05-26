@@ -4,23 +4,18 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Another Hour</title>
-<meta name="description" content="The last hour of every day belongs to you. The rest flows a little faster.">
+<meta name="description" content="The last hour of every day belongs to you. Rewind the time and reclaim yourself.">
 
 <!--
   ============================================================
-  Another Hour Clock
+  Another Hour Clock (Rewind Edition)
   ============================================================
   This is it. The entire clock — analog, digital, time logic,
   styling, animations — lives in this single HTML file.
 
-  No build step. No dependencies (Google Fonts is the only
-  external resource). Open this file in any browser.
-
   Project: https://github.com/kanekop/another-hour-clock
-  Spec:    /spec/another-hour-clock-spec-v2.4.md
-  License: MIT (see LICENSE in the repository)
-
-  © 2025-2026 Yoshimune Kaneko (kanekop). Tokyo, Japan.
+  Spec:    Rewind Logic Update
+  License: MIT
   ============================================================
 -->
 
@@ -183,14 +178,10 @@
     margin-top: 0.8rem;
     transition: color var(--transition);
   }
+  
+  /* Highlight subtext in Another Hour */
   body.ah .subtext {
-    color: var(--accent);
-    animation: pulse 4s ease-in-out infinite;
-  }
-
-  @keyframes pulse {
-    0%, 100% { opacity: 0.65; }
-    50%      { opacity: 1; }
+    color: var(--ink-soft);
   }
 
   /* ============================================================
@@ -241,7 +232,7 @@
   'use strict';
 
   /* ============================================================
-     Constants (per Another Hour Clock Spec v2.3)
+     Constants (Rewind Edition)
      ============================================================ */
   const AH_START_MINUTES = 1380;                          // 23:00
   const AH_DURATION      = 60;                            // minutes
@@ -283,7 +274,7 @@
   })();
 
   /* ============================================================
-     Time calculation (pure functions, per spec v2.4)
+     Time calculation (pure functions)
      ============================================================ */
   const pad2 = n => String(Math.floor(n)).padStart(2, '0');
 
@@ -303,32 +294,56 @@
         scaledMinutes: realMinutes * SCALE_FACTOR,
         phase: 'compressed',
         isAH: false,
-        ahRemainingMinutes: null
+        elapsedInAH: 0
       };
     } else {
-      // Another Hour — real time, displayed as countdown
+      // Another Hour — The Rewind Phase
+      // Concept: At 23:00 it warps to 01:00 (60 conceptual mins).
+      // It counts backwards down to 00:00 (which is exactly 12:00 / 24:00).
       const elapsedInAH = realMinutes - AH_START_MINUTES;
       return {
-        scaledMinutes: elapsedInAH,
+        scaledMinutes: AH_DURATION - elapsedInAH, // Counts down from 60 to 0
         phase: 'another-hour',
         isAH: true,
-        ahRemainingMinutes: AH_DURATION - elapsedInAH
+        elapsedInAH: elapsedInAH // Raw elapsed time needed for analog calculations
       };
     }
   }
 
-  function calculateAngles(scaledMinutes, now) {
-    // 12-hour wrap for analog display
-    const m12 = ((scaledMinutes % 720) + 720) % 720;
-    const h12 = Math.floor(m12 / 60);
-    const m60 = m12 % 60;
+  function calculateAngles(calc, now) {
+    if (calc.isAH) {
+      // --------------------------------------------------------
+      // REWIND LOGIC (Another Hour)
+      // All hands rotate backwards for 60 minutes.
+      // --------------------------------------------------------
+      const elapsed = calc.elapsedInAH; // 0 to 60
+      const realSec = now.getSeconds() + now.getMilliseconds() / 1000;
 
-    return {
-      hourAngle:   (h12 + m60 / 60) * 30,
-      minuteAngle: m60 * 6,
-      // Second hand follows real time for smooth visual motion
-      secondAngle: (now.getSeconds() + now.getMilliseconds() / 1000) * 6
-    };
+      // Hour: Starts at 1:00 (30deg), moves backwards to 12:00 (0deg)
+      const hourAngle = 30 - (elapsed / 60) * 30;
+
+      // Minute: Starts at 0deg, completes one full reverse rotation (360 -> 0deg)
+      const minuteAngle = 360 - ((elapsed % 60) * 6);
+
+      // Second: Ticks backwards smoothly (360 -> 0deg) every minute
+      const secondAngle = 360 - (realSec * 6);
+
+      return { hourAngle, minuteAngle, secondAngle };
+
+    } else {
+      // --------------------------------------------------------
+      // NORMAL LOGIC (Compressed Period)
+      // --------------------------------------------------------
+      const m12 = ((calc.scaledMinutes % 720) + 720) % 720;
+      const h12 = Math.floor(m12 / 60);
+      const m60 = m12 % 60;
+
+      return {
+        hourAngle:   (h12 + m60 / 60) * 30,
+        minuteAngle: m60 * 6,
+        secondAngle: (now.getSeconds() + now.getMilliseconds() / 1000) * 6
+      };
+    }
   }
 
   /* ============================================================
@@ -350,19 +365,21 @@
   function tick() {
     const now    = new Date();
     const calc   = calculateTime(now);
-    const angles = calculateAngles(calc.scaledMinutes, now);
+    const angles = calculateAngles(calc, now);
 
-    // Hands
+    // Update Analog Hands
+    // (Since CSS transitions are not applied to 'transform', the 23:00 warp is instant)
     els.hour.setAttribute('transform',   `rotate(${angles.hourAngle} 100 100)`);
     els.minute.setAttribute('transform', `rotate(${angles.minuteAngle} 100 100)`);
     els.second.setAttribute('transform', `rotate(${angles.secondAngle} 100 100)`);
 
     // Big digital time (HH:MM)
+    // During AH, this will naturally display 01:00 down to 00:00 matching the rewind
     const dH = Math.floor(calc.scaledMinutes / 60) % 24;
     const dM = Math.floor(calc.scaledMinutes % 60);
     els.scaled.textContent = `${pad2(dH)}:${pad2(dM)}`;
 
-    // Phase label — only shown during Another Hour
+    // Phase label
     if (calc.isAH) {
       els.phase.textContent = 'Another Hour';
       els.phase.hidden = false;
@@ -371,17 +388,11 @@
       els.phase.hidden = true;
     }
 
-    // Subtext: real time during normal, countdown during AH
-    if (calc.isAH && calc.ahRemainingMinutes !== null) {
-      const remM = Math.floor(calc.ahRemainingMinutes);
-      const remS = Math.floor((calc.ahRemainingMinutes - remM) * 60);
-      els.subtext.textContent = `Ends in ${pad2(remM)}:${pad2(remS)}`;
-    } else {
-      els.subtext.textContent =
-        `Real ${pad2(now.getHours())}:${pad2(now.getMinutes())}:${pad2(now.getSeconds())}`;
-    }
+    // Subtext always shows real time for contrast
+    els.subtext.textContent =
+      `Real ${pad2(now.getHours())}:${pad2(now.getMinutes())}:${pad2(now.getSeconds())}`;
 
-    // Phase background swap (CSS transitions handle the cross-fade)
+    // Phase background swap
     els.body.classList.toggle('ah', calc.isAH);
 
     requestAnimationFrame(tick);
