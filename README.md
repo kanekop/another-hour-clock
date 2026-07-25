@@ -8,7 +8,7 @@
 
 [**▶ Try it now**](https://kanekop.github.io/another-hour-clock/)
 &nbsp;·&nbsp;
-[Read the spec](spec/another-hour-clock-spec-v2.4.md)
+[Read the spec](spec/another-hour-clock-spec-v2.5.md)
 &nbsp;·&nbsp;
 [Trademark policy](TRADEMARK.md)
 
@@ -27,8 +27,10 @@ Another Hour proposes a small, structural change:
   doing what the world asks of you.
 
 - **Another Hour** (23:00 – 24:00 real time, 60 minutes)
-  Time returns to its natural speed. This hour is **yours**. Read a
-  book, take a walk, sit in silence. Nothing is owed.
+  The hands jump to 1:00 and begin to run **backward**, rewinding from
+  1:00 to 0:00 at natural speed — as if winding the spring for
+  tomorrow's clock. This hour is **yours**. Read a book, take a walk,
+  sit in silence. Nothing is owed.
 
 That's the entire concept. No settings, no customization, no modes.
 Just a different way of looking at the day.
@@ -39,10 +41,11 @@ Just a different way of looking at the day.
 
 - Real time **00:00 → 23:00** is rescaled by a factor of **24/23 ≈ 1.04348**
 - So at real **12:00**, your clock shows **~12:31**
-- At real **23:00**, your clock enters Another Hour and runs at normal speed
-- At real **24:00**, the day resets
+- At real **23:00**, the hands jump to **1:00** and rewind at natural speed
+- At real **24:00**, they land exactly on **0:00** — seamlessly aligned
+  with the start of the new day
 
-The full specification is in [spec/another-hour-clock-spec-v2.4.md](spec/another-hour-clock-spec-v2.4.md).
+The full specification is in [spec/another-hour-clock-spec-v2.5.md](spec/another-hour-clock-spec-v2.5.md).
 It describes the design rationale, algorithms, edge cases, and test cases
 in detail. The spec is platform-agnostic — you can implement it in any
 language for any device.
@@ -86,7 +89,7 @@ another-hour-clock/
 ├── LICENSE                    MIT License (code is free to use)
 ├── TRADEMARK.md               How the names can be used
 └── spec/
-    └── another-hour-clock-spec-v2.4.md   Full specification
+    └── another-hour-clock-spec-v2.5.md   Full specification
 ```
 
 That's it. No build step, no dependencies, no package manager.
@@ -107,7 +110,7 @@ The implementation in `index.html` is intentionally simple:
 
 If you want to build your own version — for a smartwatch, a desktop app,
 a phone app, a physical clock, a Twitter bot, a Slack integration, an
-e-ink display, anything — the [spec](spec/another-hour-clock-spec-v2.4.md)
+e-ink display, anything — the [spec](spec/another-hour-clock-spec-v2.5.md)
 gives you everything you need.
 
 ---
